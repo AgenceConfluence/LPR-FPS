@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // ============================================================
 const STEP=0.45, RAD=0.3, EYE=1.62, EYE_C=1.08, H_STAND=1.72, H_CROUCH=1.2; let HEIGHT=H_STAND;
 const ROUND_TIME=105, FREEZE=12, END_TIME=4, WIN=5, BUY_LIVE=20;
-const SPAWN={ A:{x:118*S,z:27*S,yaw:Math.PI/2,name:'Parvis'}, B:{x:38*S,z:31*S,yaw:-Math.PI/2,name:'Devant le self'} };
+const SPAWN=MAPINFO.spawn;
 const PB=window.THEME==='paintball';
 const COL=PB?{A:'#ff2d95',B:'#f2c200'}:{A:'#e8742c',B:'#2a7fd4'};
 const WEAPONS={
@@ -41,7 +41,7 @@ const SLOT=()=>P.inv[P.cur]||P.inv[2], W=()=>WEAPONS[SLOT().w];
 const params0=new URLSearchParams(location.search);
 // ---------- environnement HDRI (CC0, Poly Haven via @pmndrs/assets) ----------
 if(!params0.has('noenv')) import('three/addons/loaders/EXRLoader.js').then(({EXRLoader})=>{
-  new EXRLoader().load((PB?'../':'')+'assets/park.exr',tex=>{ tex.mapping=THREE.EquirectangularReflectionMapping; const pm=new THREE.PMREMGenerator(renderer);
+  new EXRLoader().load(ASSETS+'park.exr',tex=>{ tex.mapping=THREE.EquirectangularReflectionMapping; const pm=new THREE.PMREMGenerator(renderer);
     const env=pm.fromEquirectangular(tex).texture; tex.dispose(); pm.dispose();
     for(const k of ['glass','steel','kitchen']){ MAT[k].envMap=env; MAT[k].envMapIntensity=k==='glass'?1.0:0.6; MAT[k].needsUpdate=true; }
     for(const m of GUNMATS){ m.envMap=env; m.envMapIntensity=m.metalness>0.5?1.0:0.25; m.needsUpdate=true; } window.__env=env; });
@@ -49,7 +49,7 @@ if(!params0.has('noenv')) import('three/addons/loaders/EXRLoader.js').then(({EXR
 
 // ---------- collisions ----------
 function near(x,z,r){ const out=new Set(); for(let cx=Math.floor((x-r)/CELL);cx<=Math.floor((x+r)/CELL);cx++) for(let cz=Math.floor((z-r)/CELL);cz<=Math.floor((z+r)/CELL);cz++){ const a=grid.get(cx*100003+cz); if(a) for(const b of a) out.add(b);} return out; }
-function floorAt(x,z,feet){ let h=0; for(const b of near(x,z,0)) if(!b.broken&&x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&b.y1<=feet+STEP&&b.y1>h) h=b.y1; return h; }
+function floorAt(x,z,feet){ let h=MAPINFO.base; for(const b of near(x,z,0)) if(!b.broken&&x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&b.y1<=feet+STEP&&b.y1>h) h=b.y1; return h; }
 function ceilAt(x,z,feet){ let h=1e9; for(const b of near(x,z,RAD)) if(!b.broken&&x>=b.x0-RAD&&x<=b.x1+RAD&&z>=b.z0-RAD&&z<=b.z1+RAD&&b.y0>=feet+HEIGHT-0.05&&b.y0<h) h=b.y0; return h; }
 function collide(){
   for(let it=0;it<3;it++) for(const b of near(P.x,P.z,RAD+0.1)){
@@ -388,7 +388,7 @@ function stepProj(f,dt){
     _nx.copy(f.pos).addScaledVector(f.vel,h); _nx.y-=0.5*GRAV*h*h;
     _seg.copy(_nx).sub(f.pos); const len=_seg.length(); if(len<1e-6) continue; const dir=_seg.clone().divideScalar(len);
     let tw=rayWorld(f.pos,dir,len+0.01);
-    if(f.pos.y>0&&_nx.y<=0){ const tg=len*f.pos.y/(f.pos.y-_nx.y); if(tg<tw){ tw=tg; rwBox=null; rwAxis=1; } }
+    if(f.pos.y>MAPINFO.base&&_nx.y<=MAPINFO.base){ const tg=len*(f.pos.y-MAPINFO.base)/(f.pos.y-_nx.y); if(tg<tw){ tw=tg; rwBox=null; rwAxis=1; } }
     let r=null;
     if(f.local){ if(mode==='net'&&enemy.E.alive){ r=rayPlayer(f.pos,dir,enemy.E); if(r&&(r.t>len||r.t>=tw)) r=null; } }
     else if(P.alive){ r=rayPlayer(f.pos,dir,{x:P.x,feet:P.feet,z:P.z,crouch:P.crouch}); if(r&&(r.t>len||r.t>=tw)) r=null; }
@@ -442,12 +442,12 @@ function paintAvatarAt(at,side){ const tgt=(enemy.mesh&&enemy.mesh.visible&&enem
 function screenSplat(side){ const el=$('splatov'); if(!el) return; el.style.setProperty('--c',COL[side]); el.style.transform=`rotate(${Math.random()*360}deg) scale(${0.9+Math.random()*0.5})`; el.style.transition='none'; el.style.opacity=0.85; requestAnimationFrame(()=>{ el.style.transition='opacity 2.2s'; el.style.opacity=0; }); }
 
 // ---------- mode territoire : grille du sol (cellules de 0,7 m sur 3 niveaux) ----------
-const PGC=0.7, PGX0=-12*S, PGZ0=-12*S, PGNX=Math.ceil((159*S)/PGC), PGNZ=Math.ceil((78*S)/PGC), PGL=[0,4,7.6];
+const PGC=0.7, PGX0=MAPINFO.pg.x0, PGZ0=MAPINFO.pg.z0, PGNX=Math.ceil(MAPINFO.pg.w/PGC), PGNZ=Math.ceil(MAPINFO.pg.h/PGC), PGL=MAPINFO.pg.lv;
 let PGRID=null, PGTOT=0, pendingPaint={A:[],B:[]}, paintFlushT=0;
 function buildPaintGrid(){ if(PGRID) return; PGRID=new Uint8Array(PGNX*PGNZ*3).fill(255); PGTOT=0;
-  for(let l=0;l<3;l++){ const L=PGL[l]; for(let i=0;i<PGNX;i++) for(let j=0;j<PGNZ;j++){ const x=PGX0+(i+.5)*PGC, z=PGZ0+(j+.5)*PGC; let top=-1;
+  for(let l=0;l<3;l++){ const L=PGL[l]; for(let i=0;i<PGNX;i++) for(let j=0;j<PGNZ;j++){ const x=PGX0+(i+.5)*PGC, z=PGZ0+(j+.5)*PGC; let top=-99;
       for(const b of near(x,z,0)) if(!b.broken&&x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&b.y1<=L+0.45&&b.y1>top) top=b.y1;
-      if(top>=0&&Math.abs(top-L)<0.06){ PGRID[(l*PGNX+i)*PGNZ+j]=0; PGTOT++; } } } }
+      if(top>-50&&Math.abs(top-L)<0.06){ PGRID[(l*PGNX+i)*PGNZ+j]=0; PGTOT++; } } } }
 function resetPaintGrid(){ if(!PGRID) return; for(let k=0;k<PGRID.length;k++) if(PGRID[k]!==255) PGRID[k]=0; pendingPaint={A:[],B:[]}; }
 function paintAt(at,rad,side,send){ if(!PGRID||G.mode!=='paint'||G.phase!=='live') return; let l=-1; for(let k=0;k<3;k++) if(Math.abs(at.y-PGL[k])<0.35) l=k; if(l<0) return;
   const code=side==='A'?1:2, i0=Math.floor((at.x-rad-PGX0)/PGC), i1=Math.floor((at.x+rad-PGX0)/PGC), j0=Math.floor((at.z-rad-PGZ0)/PGC), j1=Math.floor((at.z+rad-PGZ0)/PGC);
@@ -613,6 +613,9 @@ const SND={
   step_lino:(d,t)=>{ noise(d,t,.07,'lowpass',380+Math.random()*120,.8,.004,.7); noise(d,t,.03,'bandpass',1300,2,.002,.18); if(Math.random()<.12) tone(d,t+.02,'sine',1900+Math.random()*500,2300,.05,.05); },
   step_tile:(d,t)=>{ noise(d,t,.05,'lowpass',450,.8,.003,.55); noise(d,t,.022,'bandpass',3200+Math.random()*600,3,.001,.45); },
   step_stone:(d,t)=>{ noise(d,t,.06,'lowpass',420,.8,.004,.5); noise(d,t,.1,'bandpass',1900+Math.random()*500,.7,.004,.32); },
+  step_wood:(d,t)=>{ noise(d,t,.08,'lowpass',260+Math.random()*80,1.2,.004,.8); noise(d,t,.05,'bandpass',900+Math.random()*300,2.5,.003,.3); },
+  step_mud:(d,t)=>{ noise(d,t,.16,'lowpass',420+Math.random()*120,1.5,.02,.45); noise(d,t,.09,'bandpass',1300,1.2,.03,.12); },
+  step_water:(d,t)=>{ noise(d,t,.22,'bandpass',900+Math.random()*500,0.8,.01,.4); noise(d,t,.3,'highpass',2500,0.6,.04,.18); },
   step_grass:(d,t)=>{ noise(d,t,.12,'highpass',1600+Math.random()*600,.6,.01,.22); noise(d,t,.06,'lowpass',260,.8,.006,.25); },
   tink:(d,t)=>{ tone(d,t,'sine',3200+Math.random()*1800,3000,.08,.18); noise(d,t,.02,'highpass',5000,.7,.001,.2); },
   crack:(d,t)=>{ noise(d,t,.05,'highpass',2500,.7,.001,.7); tone(d,t,'sine',2600,1800,.06,.2); noise(d,t+.01,.12,'bandpass',4200,4,.002,.2); },
@@ -654,7 +657,7 @@ function sfxAt(kind,pos,vol=1){ if(!AC||!SND[kind]) return; camera.getWorldPosit
   _cr.set(1,0,0).applyQuaternion(camera.quaternion); const dir=pos.clone().sub(_cv); const dl=dir.length()||1; dir.divideScalar(dl); const pan=Math.max(-1,Math.min(1,dir.dot(_cr)))*0.8;
   const blocked=dl>1&&rayWorld(_cv,dir,dl-0.3)<dl-0.5;
   SND[kind](out(vol*Math.min(1,3.5/(1+d*0.45))*(blocked?0.45:1),pan,blocked),AC.currentTime); }
-const SURF={linoG:'lino',linoG2:'lino',linoC:'lino',linoB:'lino',tiles:'tile',tilesK:'tile',mineral:'tile',pave:'stone',asph:'stone',conc:'stone',groen:'grass'};
+const SURF=Object.assign({linoG:'lino',linoG2:'lino',linoC:'lino',linoB:'lino',tiles:'tile',tilesK:'tile',mineral:'tile',pave:'stone',asph:'stone',conc:'stone',groen:'grass'},typeof SURF_EXTRA!=='undefined'?SURF_EXTRA:{});
 function surfaceAt(x,z,feet){ let h=-1,m=null; for(const b of near(x,z,0)) if(!b.broken&&x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&b.y1<=feet+STEP&&b.y1>h){ h=b.y1; m=b.m; } return SURF[m]||(h<=0.01&&!m?'grass':'lino'); }
 
 // ---------- réseau ----------
@@ -957,12 +960,16 @@ $('shopClose').onclick=()=>closeShop();
 
 
 // ---------- lobby ----------
-const MODES=PB?[['classic','Classique','2 billes au corps ou 1 à la tête · boutique et économie'],['oneshot','One-shot','une seule bille qui éclate = éliminé'],['paint','Territoire','pas de PV : repeins le plus de sol en 90 s, comme Splatoon'],['night','Nuit','lycée plongé dans le noir, clair de lune · lunettes de vision nocturne (F)'],['torch','Lampe torche','noir total · lampe torche à batterie limitée (F), respiration, ambiance oppressante']]
-              :[['classic','Classique','PV et dégâts selon l\'arme · boutique et économie'],['oneshot','One-shot','une seule fléchette qui touche = éliminé'],['night','Nuit','lycée plongé dans le noir, clair de lune · lunettes de vision nocturne (F)'],['torch','Lampe torche','noir total · lampe torche à batterie limitée (F), respiration, ambiance oppressante']];
+const MODES=PB?[['classic','Classique','2 billes au corps ou 1 à la tête · boutique et économie'],['oneshot','One-shot','une seule bille qui éclate = éliminé'],['paint','Territoire','pas de PV : repeins le plus de sol en 90 s, comme Splatoon'],['night','Nuit','carte plongée dans le noir, clair de lune · lunettes de vision nocturne (F)'],['torch','Lampe torche','noir total · lampe torche à batterie limitée (F), respiration, ambiance oppressante']]
+              :[['classic','Classique','PV et dégâts selon l\'arme · boutique et économie'],['oneshot','One-shot','une seule fléchette qui touche = éliminé'],['night','Nuit','carte plongée dans le noir, clair de lune · lunettes de vision nocturne (F)'],['torch','Lampe torche','noir total · lampe torche à batterie limitée (F), respiration, ambiance oppressante']];
 const MODENAME=Object.fromEntries(MODES.map(m=>[m[0],m[1]]));
 let pickMode='classic'; try{ pickMode=localStorage.getItem('mode')||'classic'; }catch(_){} if(!MODENAME[pickMode]) pickMode='classic';
 function renderModes(){ const box=$('modes'); box.innerHTML=''; for(const [id,name,desc] of MODES){ const b=document.createElement('button'); b.className='mode'+(id===pickMode?' on':''); b.innerHTML=`<b>${name}</b><span>${desc}</span>`; b.onclick=()=>{ pickMode=id; try{ localStorage.setItem('mode',id); }catch(_){} renderModes(); }; box.appendChild(b); } }
-function lsec(id){ for(const s of ['lMain','lMode','lLink','lJoin']) $(s).hidden=s!==id; }
+const MAPS=[['lycee','Lycée du Pays de Retz','3 niveaux, intérieurs et cour'],['foret','La Scierie','forêt d\u2019automne, tranchées de 1916']];
+function mapURL(id){ let p=location.pathname.replace(/index\.html$/,''); if(!p.endsWith('/')) p+='/'; if(MAPINFO.id==='foret') p=p.replace(/foret\/$/,''); return id==='foret'?p+'foret/':p; }
+function renderMaps(){ const box=$('maps'); if(!box) return; box.innerHTML=''; for(const [id,name,desc] of MAPS){ const b=document.createElement('button'); b.className='mode map'+(id===MAPINFO.id?' on':''); b.innerHTML=`<b>${name}</b><span>${desc}</span>`;
+    b.onclick=()=>{ if(id===MAPINFO.id) return; b.innerHTML='<b>Chargement…</b><span>'+name+'</span>'; location.href=mapURL(id)+'?pick='+(soloPick?'solo':'host')+'&m='+encodeURIComponent(pickMode); }; box.appendChild(b); } }
+function lsec(id){ if(id==='lMode') renderMaps(); for(const s of ['lMain','lMode','lLink','lJoin']) $(s).hidden=s!==id; }
 function status(t){ $('st').textContent=t; }
 function showJoinMode(){ const t='Mode : '+(MODENAME[G.mode]||G.mode); $('joinMode').textContent=t; $('hostMode').textContent=t; }
 function showLink(url){ lsec('lLink'); $('lnk').value=url; showJoinMode(); status(''); }
@@ -975,11 +982,11 @@ $('bCreate').onclick=()=>{ audio(); G.mode=pickMode; if(soloPick) startSolo(); e
 $('bSolo').onclick=()=>{ audio(); soloPick=true; $('bCreate').textContent='▶ Lancer l\u2019entraînement'; renderModes(); lsec('lMode'); };
 function startSolo(){ mode='solo'; P.side='A'; G.phase='live'; P.money=16000; if(G.mode==='paint'){ buildPaintGrid(); resetPaintGrid(); } respawn(); hideLobby(); $('score').style.display='none'; $('net').textContent='entraînement · '+(MODENAME[G.mode]||'')+' · '+keyLabel(BIND.shop)+' : boutique'; }
 let attractT=0;
-function attractCam(dt){ attractT+=dt; const cx=70*S, cz=24*S, R=150, a=attractT*0.045+2.2; camera.position.set(cx+Math.cos(a)*R,48+Math.sin(attractT*0.07)*8,cz+Math.sin(a)*R); camera.lookAt(cx,6,cz); }
+function attractCam(dt){ attractT+=dt; const C=MAPINFO.cam, cx=C.x, cz=C.z, R=C.R, a=attractT*0.045+2.2; camera.position.set(cx+Math.cos(a)*R,C.y+Math.sin(attractT*0.07)*C.y*0.16,cz+Math.sin(a)*R); camera.lookAt(cx,C.ly,cz); }
 
 // ---------- HUD ----------
 const mm=$('mm'), mg=mm.getContext('2d');
-const MB={x0:-14*S,x1:146*S,z0:-56*S,z1:68*S}; const MS=Math.min((mm.width-16)/(MB.x1-MB.x0),(mm.height-16)/(MB.z1-MB.z0));
+const MB=MAPINFO.mb; const MS=Math.min((mm.width-16)/(MB.x1-MB.x0),(mm.height-16)/(MB.z1-MB.z0));
 const mx=x=>8+(x-MB.x0)*MS, mz=z=>8+(z-MB.z0)*MS;
 function zoneAt(x,z,lvl){ let best=null,ba=1e9; for(const zn of zones) if(zn.lvl===lvl&&x>=zn.x0&&x<=zn.x1&&z>=zn.z0&&z<=zn.z1){ const a=(zn.x1-zn.x0)*(zn.z1-zn.z0); if(a<ba){ba=a;best=zn;} } return best; }
 function drawMap(lvl){ mg.clearRect(0,0,mm.width,mm.height); mg.fillStyle='rgba(255,255,255,.08)';
@@ -993,12 +1000,12 @@ let hudT=0;
 const AMB={cur:'day',nv:false,nvK:0,torch:false,bat:100,lock:false,breathT:1,heartT:0,creakT:9,drone:null,def:null,eTorch:null,myTorch:null,beam:null,flk:1};
 function wantAmb(){ const q=params.get('amb'); if(mode!=='net'&&q) return q; if(mode==='solo') return G.mode==='night'||G.mode==='torch'?G.mode:'day'; return mode==='net'&&(G.mode==='night'||G.mode==='torch')?G.mode:'day'; }
 function envMats(){ return [MAT.glass,MAT.steel,MAT.kitchen,...GUNMATS].filter(m=>m&&m.envMap); }
-function setAmb(k){ if(!AMB.def) AMB.def={hemi:hemi.intensity,hs:hemi.color.clone(),hg:hemi.groundColor.clone(),amb:amb.intensity,sun:sun.intensity,sc:sun.color.clone(),fc:scene.fog.color.clone(),fn:scene.fog.near,ff:scene.fog.far,lamp:MAT.lamp.emissiveIntensity};
+function setAmb(k){ if(!AMB.def) AMB.def={hemi:hemi.intensity,hs:hemi.color.clone(),hg:hemi.groundColor.clone(),amb:amb.intensity,sun:sun.intensity,sc:sun.color.clone(),fc:scene.fog.color.clone(),fn:scene.fog.near,ff:scene.fog.far,lamp:MAT.lamp.emissiveIntensity,haze:skyU.haze.value};
   const D=AMB.def; AMB.cur=k;
   for(const mt of envMats()){ if(mt.userData.envB===undefined) mt.userData.envB=mt.envMapIntensity; mt.envMapIntensity=mt.userData.envB*(k==='day'?1:k==='night'?0.06:0.015); }
-  if(k==='day'){ hemi.intensity=D.hemi; hemi.color.copy(D.hs); hemi.groundColor.copy(D.hg); amb.intensity=D.amb; sun.intensity=D.sun; sun.color.copy(D.sc); scene.fog.color.copy(D.fc); scene.fog.near=D.fn; scene.fog.far=D.ff; MAT.lamp.emissiveIntensity=D.lamp; skyU.night.value=0; }
-  else if(k==='night'){ hemi.intensity=0.07; hemi.color.set('#40507e'); hemi.groundColor.set('#0b0b12'); amb.intensity=0.03; sun.intensity=0.42; sun.color.set('#8ea6ff'); scene.fog.color.set('#05070d'); scene.fog.near=25; scene.fog.far=230; MAT.lamp.emissiveIntensity=0.0; skyU.night.value=1; skyU.stars.value=1; }
-  else { hemi.intensity=0.012; hemi.color.set('#30384a'); hemi.groundColor.set('#000000'); amb.intensity=0.004; sun.intensity=0.035; sun.color.set('#7f8fb8'); scene.fog.color.set('#000000'); scene.fog.near=3; scene.fog.far=34; MAT.lamp.emissiveIntensity=0.0; skyU.night.value=1; skyU.stars.value=0.25; }
+  if(k==='day'){ hemi.intensity=D.hemi; hemi.color.copy(D.hs); hemi.groundColor.copy(D.hg); amb.intensity=D.amb; sun.intensity=D.sun; sun.color.copy(D.sc); scene.fog.color.copy(D.fc); scene.fog.near=D.fn; scene.fog.far=D.ff; MAT.lamp.emissiveIntensity=D.lamp; skyU.night.value=0; skyU.haze.value=D.haze; }
+  else if(k==='night'){ hemi.intensity=0.07; hemi.color.set('#40507e'); hemi.groundColor.set('#0b0b12'); amb.intensity=0.03; sun.intensity=0.42; sun.color.set('#8ea6ff'); scene.fog.color.set('#05070d'); scene.fog.near=25; scene.fog.far=230; MAT.lamp.emissiveIntensity=0.0; skyU.night.value=1; skyU.stars.value=1; skyU.haze.value=0; }
+  else { hemi.intensity=0.012; hemi.color.set('#30384a'); hemi.groundColor.set('#000000'); amb.intensity=0.004; sun.intensity=0.035; sun.color.set('#7f8fb8'); scene.fog.color.set('#000000'); scene.fog.near=3; scene.fog.far=34; MAT.lamp.emissiveIntensity=0.0; skyU.night.value=1; skyU.stars.value=0.25; skyU.haze.value=0; }
   // lampes torches (la mienne sur la caméra, celle de l'adversaire sur son arme, avec un faisceau visible dans la brume)
   if(k!=='day'&&!AMB.myTorch){
     const t=new THREE.SpotLight('#fff1d6',0,42,0.42,0.6,2); t.position.set(0.1,-0.07,-0.55); t.castShadow=true; t.shadow.mapSize.set(1024,1024); t.shadow.camera.near=0.2; t.shadow.bias=-0.0008; camera.add(t); t.target.position.set(0.01,-0.04,-7); camera.add(t.target); AMB.myTorch=t;
@@ -1073,7 +1080,7 @@ function hud(dt){
   const lvl=P.feet<2?0:P.feet<6?1:2; const zn=zoneAt(P.x,P.z,lvl);
   setReverb(!zn?0.05:zn.type==='preau'?0.42:zn.type==='circ'?0.3:zn.type==='self'||zn.type==='poly'?0.32:0.2);
   if(mode==='net'&&G.phase==='freeze'){ const r=Math.ceil(G.deadline-now()); if(r<=3&&r>=1&&r!==lastBeep){ lastBeep=r; sfx('beep'); } } else lastBeep=-1;
-  $('lvl').textContent=['RDC','R+1','R+2'][lvl]; $('zone').textContent=zn?zn.name:'Extérieur';
+  $('lvl').textContent=MAPINFO.lvl[lvl]; $('zone').textContent=zn?zn.name:MAPINFO.out;
   drawMap(lvl);
   $('hp').innerHTML=G.mode==='paint'&&mode==='net'?'🎨<small>territoire</small>':Math.ceil(P.hp)+'<small>PV</small>'; $('hp').style.color=P.hp<35?'#ff6b5a':'#fff';
   const sl=SLOT(), w=W();
@@ -1098,6 +1105,7 @@ function hud(dt){
 let sendT=0, pingT=0, bob=0, stepAcc=0, bcT=1;
 function update(dt){
   const canMove=P.alive&&!shopOpen&&!paintAnim&&(mode==='solo'||(mode==='net'&&(G.phase==='live'||G.phase==='end'||G.phase==='over')));
+  if(MAPINFO.tick) MAPINFO.tick(dt,camera.position);
   if(mode==='lobby'){ attractCam(dt); return; }
   let f=(down('fwd')||keys.ArrowUp?1:0)-(down('back')||keys.ArrowDown?1:0), s=(down('right')||keys.ArrowRight?1:0)-(down('left')||keys.ArrowLeft?1:0);
   if(!canMove){ f=0; s=0; }
@@ -1205,6 +1213,7 @@ window.__fire=()=>fire(); window.__SPL=SPL; window.__splatCount=()=>SPL.A.reduce
 window.__info=()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries});
 window.__ready=true;
 document.body.classList.add('inlobby'); $('bHost').disabled=false; $('bSolo').disabled=false; status(''); renderHints(); renderBinds();
+{ const pk=params.get('pick'); if(pk&&!location.hash){ const m=params.get('m'); if(m&&MODES.some(x=>x[0]===m)) pickMode=m; history.replaceState(null,'',location.pathname); (pk==='solo'?$('bSolo'):$('bHost')).onclick(); } }
 const h=location.hash.slice(1);
 if(h){ lsec('lJoin'); joinGame(h); }
 loop();

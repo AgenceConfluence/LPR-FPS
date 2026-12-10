@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lycée FPS — 1v1 blasters mousse</title>
+<title>__PAGETITLE__</title>
 <style>
   :root{--acc:#9ccc3c}
   html,body{margin:0;height:100%;overflow:hidden;background:#1b2420;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none}
@@ -57,7 +57,9 @@
   .big.ghost{background:transparent}.big.danger{background:rgba(220,60,50,.25)}
   .row2{display:flex;gap:8px}.row2 .big{text-align:center}
   .lab{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;font-weight:700}
-  .modes{display:flex;flex-direction:column;gap:8px}
+  .modes{display:flex;flex-direction:column;gap:6px}
+  .maps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.maps .mode{padding:9px 12px}
+  .modes .mode{padding:8px 14px}
   .mode{font:inherit;text-align:left;color:#fff;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 14px;cursor:pointer}
   .mode b{font-size:16px}.mode span{display:block;font-size:13px;opacity:.75;margin-top:2px}.mode.on{border-color:var(--acc);background:rgba(255,255,255,.13)}
   .link{display:flex;gap:6px}.link input{flex:1;font:inherit;font-size:13px;padding:11px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff}
@@ -174,14 +176,16 @@
   </div>
 </div></div>
 <div id="lobby"><div class="lob">
-  <div class="brand"><div class="kick">LYCÉE DU PAYS DE RETZ · PORNIC</div><h1>__TITLE__</h1><div class="tag">__TAG__</div></div>
+  <div class="brand"><div class="kick">__KICK__</div><h1>__TITLE__</h1><div class="tag">__TAG__</div></div>
   <div id="lMain" class="lsec">
     <button class="big primary" id="bHost" disabled>▶ Jouer en ligne<small>crée un lien à envoyer à ton adversaire</small></button>
     <button class="big" id="bSolo" disabled>🎯 Entraînement<small>seul, pour explorer la map et tester les armes</small></button>
     <button class="big" data-open="jeu">⚙ Réglages &amp; commandes<small>sensibilité, touches, chat vocal</small></button>
   </div>
   <div id="lMode" class="lsec" hidden>
-    <div class="lab">Choisis le mode de jeu</div>
+    <div class="lab">Carte</div>
+    <div class="maps" id="maps"></div>
+    <div class="lab">Mode de jeu</div>
     <div class="modes" id="modes"></div>
     <div class="row2"><button class="big ghost" id="bBack">← Retour</button><button class="big primary" id="bCreate">Créer la partie</button></div>
   </div>
