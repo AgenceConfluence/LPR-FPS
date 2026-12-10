@@ -38,8 +38,6 @@ OWNUV.add('fern');
 
 // ---------- outils ----------
 const FR=rng(1916);
-function rgeo(geo,mat,x,y,z,ry=0,rx=0,rz=0){ geo.rotateZ(rz); geo.rotateX(rx); geo.rotateY(ry); geo.translate(x,y,z); addRaw(mat,geo); }
-function cylAt(mat,r1,r2,len,x,y,z,ry,rx,rz,seg=10){ rgeo(new THREE.CylinderGeometry(r1,r2,len,seg),mat,x,y,z,ry,rx,rz); }
 // tronc couché : cylindre visuel + petits blocs de collision le long de l'axe
 function logAt(x,z,len,r,ang,y=0){ const g=new THREE.CylinderGeometry(r,r*0.92,len,12); g.rotateZ(Math.PI/2); g.rotateY(-ang); g.translate(x,y+r,z); addRaw('barkO',g);
   for(const s of [-1,1]){ const e=new THREE.CircleGeometry(r*0.95,12); e.rotateY(Math.PI/2*s); e.translate(s*len/2,0,0); e.rotateY(-ang); e.translate(x,y+r,z); addRaw('duck',e); }

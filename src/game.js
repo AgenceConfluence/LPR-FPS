@@ -965,8 +965,8 @@ const MODES=PB?[['classic','Classique','2 billes au corps ou 1 à la tête · bo
 const MODENAME=Object.fromEntries(MODES.map(m=>[m[0],m[1]]));
 let pickMode='classic'; try{ pickMode=localStorage.getItem('mode')||'classic'; }catch(_){} if(!MODENAME[pickMode]) pickMode='classic';
 function renderModes(){ const box=$('modes'); box.innerHTML=''; for(const [id,name,desc] of MODES){ const b=document.createElement('button'); b.className='mode'+(id===pickMode?' on':''); b.innerHTML=`<b>${name}</b><span>${desc}</span>`; b.onclick=()=>{ pickMode=id; try{ localStorage.setItem('mode',id); }catch(_){} renderModes(); }; box.appendChild(b); } }
-const MAPS=[['lycee','Lycée du Pays de Retz','3 niveaux, intérieurs et cour'],['foret','La Scierie','forêt d\u2019automne, tranchées de 1916']];
-function mapURL(id){ let p=location.pathname.replace(/index\.html$/,''); if(!p.endsWith('/')) p+='/'; if(MAPINFO.id==='foret') p=p.replace(/foret\/$/,''); return id==='foret'?p+'foret/':p; }
+const MAPS=[['lycee','Lycée du Pays de Retz','3 niveaux, intérieurs et cour'],['foret','La Scierie','forêt d\u2019automne, tranchées de 1916'],['meubla','MÖBLÅ · Atlantis','magasin de meubles suédois… ou presque']];
+function mapURL(id){ let p=location.pathname.replace(/index\.html$/,''); if(!p.endsWith('/')) p+='/'; if(MAPINFO.id!=='lycee') p=p.replace(new RegExp(MAPINFO.id+'/$'),''); return id==='lycee'?p:p+id+'/'; }
 function renderMaps(){ const box=$('maps'); if(!box) return; box.innerHTML=''; for(const [id,name,desc] of MAPS){ const b=document.createElement('button'); b.className='mode map'+(id===MAPINFO.id?' on':''); b.innerHTML=`<b>${name}</b><span>${desc}</span>`;
     b.onclick=()=>{ if(id===MAPINFO.id) return; b.innerHTML='<b>Chargement…</b><span>'+name+'</span>'; location.href=mapURL(id)+'?pick='+(soloPick?'solo':'host')+'&m='+encodeURIComponent(pickMode); }; box.appendChild(b); } }
 function lsec(id){ if(id==='lMode') renderMaps(); for(const s of ['lMain','lMode','lLink','lJoin']) $(s).hidden=s!==id; }
@@ -1106,7 +1106,7 @@ let sendT=0, pingT=0, bob=0, stepAcc=0, bcT=1;
 function update(dt){
   const canMove=P.alive&&!shopOpen&&!paintAnim&&(mode==='solo'||(mode==='net'&&(G.phase==='live'||G.phase==='end'||G.phase==='over')));
   if(MAPINFO.tick) MAPINFO.tick(dt,camera.position);
-  if(mode==='lobby'){ attractCam(dt); return; }
+  if(mode==='lobby'){ vm.visible=false; attractCam(dt); return; }
   let f=(down('fwd')||keys.ArrowUp?1:0)-(down('back')||keys.ArrowDown?1:0), s=(down('right')||keys.ArrowRight?1:0)-(down('left')||keys.ArrowLeft?1:0);
   if(!canMove){ f=0; s=0; }
   const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw), rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);

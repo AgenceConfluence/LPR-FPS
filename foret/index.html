@@ -58,7 +58,7 @@
   .row2{display:flex;gap:8px}.row2 .big{text-align:center}
   .lab{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;font-weight:700}
   .modes{display:flex;flex-direction:column;gap:6px}
-  .maps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.maps .mode{padding:9px 12px}
+  .maps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.maps .mode{padding:9px 12px}
   .modes .mode{padding:8px 14px}
   .mode{font:inherit;text-align:left;color:#fff;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 14px;cursor:pointer}
   .mode b{font-size:16px}.mode span{display:block;font-size:13px;opacity:.75;margin-top:2px}.mode.on{border-color:var(--acc);background:rgba(255,255,255,.13)}
@@ -329,7 +329,7 @@ const PHOTO={ grass:['Grass001',2.6,1], pave:['PavingStones028',2.4,1,'#f2eee6']
   tiles:['Tiles062',1.6,1], wood:['Planks032',2.2,1,'#e6d2b8'], asph:['Asphalt025A',3,1] };
 function photoTex(name,cb){ let n=0; const out={};
   for(const k of ['Color','NormalGL']) TL.load(ASSETS+'tex/'+name+'_'+k+'.jpg',t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); if(k==='Color') t.colorSpace=THREE.SRGBColorSpace; out[k]=t; if(++n===2) cb(out.Color,out.NormalGL); },undefined,()=>{}); }
-for(const k in PHOTO){ if(k==='grass') continue; if(MAPID!=='lycee'&&!['conc','wood'].includes(k)) continue; TXS[k]=PHOTO[k][1]; const [name,,ar,tint]=PHOTO[k];
+for(const k in PHOTO){ if(k==='grass') continue; if(MAPID==='foret'&&!['conc','wood'].includes(k)) continue; if(MAPID==='meubla'&&!['conc','wood','pave','asph'].includes(k)) continue; TXS[k]=PHOTO[k][1]; const [name,,ar,tint]=PHOTO[k];
   photoTex(name,(c,nm)=>{ const mt=MAT[k]; c.repeat.set(1,ar); nm.repeat.set(1,ar); mt.map=c; mt.normalMap=nm; mt.normalScale=new THREE.Vector2(1,1); if(tint) mt.color.set(tint); mt.needsUpdate=true; }); }
 // casse la répétition visible : on mélange la texture à deux échelles + variation lente de teinte
 function antiTile(mt,amt=0.45){ mt.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
@@ -650,6 +650,9 @@ function switchback(x0,x1,zFront,dir,L,rise,n2){
 function railX(z,x0,x1,L){ B('glassR',x0,x1,L,L+1.05,z-.02,z+.02); B('steel',x0,x1,L+1.02,L+1.08,z-.04,z+.04,false); }
 function railZ(x,z0,z1,L){ B('glassR',x-.02,x+.02,L,L+1.05,z0,z1); B('steel',x-.04,x+.04,L+1.02,L+1.08,z0,z1,false); }
 
+// ---------- outils géométriques communs ----------
+function rgeo(geo,mat,x,y,z,ry=0,rx=0,rz=0){ geo.rotateZ(rz); geo.rotateX(rx); geo.rotateY(ry); geo.translate(x,y,z); addRaw(mat,geo); }
+function cylAt(mat,r1,r2,len,x,y,z,ry,rx,rz,seg=10){ rgeo(new THREE.CylinderGeometry(r1,r2,len,seg),mat,x,y,z,ry,rx,rz); }
 // ============================================================
 //  CARTE « LA SCIERIE » — forêt d'automne, front de 1916
 //  coordonnées en mètres réels : x → est, z → sud, y ↑ ; le sol est à y=0, les tranchées descendent à -FD
@@ -690,8 +693,6 @@ OWNUV.add('fern');
 
 // ---------- outils ----------
 const FR=rng(1916);
-function rgeo(geo,mat,x,y,z,ry=0,rx=0,rz=0){ geo.rotateZ(rz); geo.rotateX(rx); geo.rotateY(ry); geo.translate(x,y,z); addRaw(mat,geo); }
-function cylAt(mat,r1,r2,len,x,y,z,ry,rx,rz,seg=10){ rgeo(new THREE.CylinderGeometry(r1,r2,len,seg),mat,x,y,z,ry,rx,rz); }
 // tronc couché : cylindre visuel + petits blocs de collision le long de l'axe
 function logAt(x,z,len,r,ang,y=0){ const g=new THREE.CylinderGeometry(r,r*0.92,len,12); g.rotateZ(Math.PI/2); g.rotateY(-ang); g.translate(x,y+r,z); addRaw('barkO',g);
   for(const s of [-1,1]){ const e=new THREE.CircleGeometry(r*0.95,12); e.rotateY(Math.PI/2*s); e.translate(s*len/2,0,0); e.rotateY(-ang); e.translate(x,y+r,z); addRaw('duck',e); }
@@ -1913,8 +1914,8 @@ const MODES=PB?[['classic','Classique','2 billes au corps ou 1 à la tête · bo
 const MODENAME=Object.fromEntries(MODES.map(m=>[m[0],m[1]]));
 let pickMode='classic'; try{ pickMode=localStorage.getItem('mode')||'classic'; }catch(_){} if(!MODENAME[pickMode]) pickMode='classic';
 function renderModes(){ const box=$('modes'); box.innerHTML=''; for(const [id,name,desc] of MODES){ const b=document.createElement('button'); b.className='mode'+(id===pickMode?' on':''); b.innerHTML=`<b>${name}</b><span>${desc}</span>`; b.onclick=()=>{ pickMode=id; try{ localStorage.setItem('mode',id); }catch(_){} renderModes(); }; box.appendChild(b); } }
-const MAPS=[['lycee','Lycée du Pays de Retz','3 niveaux, intérieurs et cour'],['foret','La Scierie','forêt d\u2019automne, tranchées de 1916']];
-function mapURL(id){ let p=location.pathname.replace(/index\.html$/,''); if(!p.endsWith('/')) p+='/'; if(MAPINFO.id==='foret') p=p.replace(/foret\/$/,''); return id==='foret'?p+'foret/':p; }
+const MAPS=[['lycee','Lycée du Pays de Retz','3 niveaux, intérieurs et cour'],['foret','La Scierie','forêt d\u2019automne, tranchées de 1916'],['meubla','MÖBLÅ · Atlantis','magasin de meubles suédois… ou presque']];
+function mapURL(id){ let p=location.pathname.replace(/index\.html$/,''); if(!p.endsWith('/')) p+='/'; if(MAPINFO.id!=='lycee') p=p.replace(new RegExp(MAPINFO.id+'/$'),''); return id==='lycee'?p:p+id+'/'; }
 function renderMaps(){ const box=$('maps'); if(!box) return; box.innerHTML=''; for(const [id,name,desc] of MAPS){ const b=document.createElement('button'); b.className='mode map'+(id===MAPINFO.id?' on':''); b.innerHTML=`<b>${name}</b><span>${desc}</span>`;
     b.onclick=()=>{ if(id===MAPINFO.id) return; b.innerHTML='<b>Chargement…</b><span>'+name+'</span>'; location.href=mapURL(id)+'?pick='+(soloPick?'solo':'host')+'&m='+encodeURIComponent(pickMode); }; box.appendChild(b); } }
 function lsec(id){ if(id==='lMode') renderMaps(); for(const s of ['lMain','lMode','lLink','lJoin']) $(s).hidden=s!==id; }
@@ -2054,7 +2055,7 @@ let sendT=0, pingT=0, bob=0, stepAcc=0, bcT=1;
 function update(dt){
   const canMove=P.alive&&!shopOpen&&!paintAnim&&(mode==='solo'||(mode==='net'&&(G.phase==='live'||G.phase==='end'||G.phase==='over')));
   if(MAPINFO.tick) MAPINFO.tick(dt,camera.position);
-  if(mode==='lobby'){ attractCam(dt); return; }
+  if(mode==='lobby'){ vm.visible=false; attractCam(dt); return; }
   let f=(down('fwd')||keys.ArrowUp?1:0)-(down('back')||keys.ArrowDown?1:0), s=(down('right')||keys.ArrowRight?1:0)-(down('left')||keys.ArrowLeft?1:0);
   if(!canMove){ f=0; s=0; }
   const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw), rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);

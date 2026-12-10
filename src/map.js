@@ -116,7 +116,7 @@ const PHOTO={ grass:['Grass001',2.6,1], pave:['PavingStones028',2.4,1,'#f2eee6']
   tiles:['Tiles062',1.6,1], wood:['Planks032',2.2,1,'#e6d2b8'], asph:['Asphalt025A',3,1] };
 function photoTex(name,cb){ let n=0; const out={};
   for(const k of ['Color','NormalGL']) TL.load(ASSETS+'tex/'+name+'_'+k+'.jpg',t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); if(k==='Color') t.colorSpace=THREE.SRGBColorSpace; out[k]=t; if(++n===2) cb(out.Color,out.NormalGL); },undefined,()=>{}); }
-for(const k in PHOTO){ if(k==='grass') continue; if(MAPID!=='lycee'&&!['conc','wood'].includes(k)) continue; TXS[k]=PHOTO[k][1]; const [name,,ar,tint]=PHOTO[k];
+for(const k in PHOTO){ if(k==='grass') continue; if(MAPID==='foret'&&!['conc','wood'].includes(k)) continue; if(MAPID==='meubla'&&!['conc','wood','pave','asph'].includes(k)) continue; TXS[k]=PHOTO[k][1]; const [name,,ar,tint]=PHOTO[k];
   photoTex(name,(c,nm)=>{ const mt=MAT[k]; c.repeat.set(1,ar); nm.repeat.set(1,ar); mt.map=c; mt.normalMap=nm; mt.normalScale=new THREE.Vector2(1,1); if(tint) mt.color.set(tint); mt.needsUpdate=true; }); }
 // casse la répétition visible : on mélange la texture à deux échelles + variation lente de teinte
 function antiTile(mt,amt=0.45){ mt.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
@@ -437,6 +437,9 @@ function switchback(x0,x1,zFront,dir,L,rise,n2){
 function railX(z,x0,x1,L){ B('glassR',x0,x1,L,L+1.05,z-.02,z+.02); B('steel',x0,x1,L+1.02,L+1.08,z-.04,z+.04,false); }
 function railZ(x,z0,z1,L){ B('glassR',x-.02,x+.02,L,L+1.05,z0,z1); B('steel',x-.04,x+.04,L+1.02,L+1.08,z0,z1,false); }
 
+// ---------- outils géométriques communs ----------
+function rgeo(geo,mat,x,y,z,ry=0,rx=0,rz=0){ geo.rotateZ(rz); geo.rotateX(rx); geo.rotateY(ry); geo.translate(x,y,z); addRaw(mat,geo); }
+function cylAt(mat,r1,r2,len,x,y,z,ry,rx,rz,seg=10){ rgeo(new THREE.CylinderGeometry(r1,r2,len,seg),mat,x,y,z,ry,rx,rz); }
 //@@A{
 const MAPINFO={id:'lycee',base:0,spawn:{A:{x:118*S,z:27*S,yaw:Math.PI/2,name:'Parvis'},B:{x:38*S,z:31*S,yaw:-Math.PI/2,name:'Devant le self'}},
   pg:{x0:-12*S,z0:-12*S,w:159*S,h:78*S,lv:[0,4,7.6]},mb:{x0:-14*S,x1:146*S,z0:-56*S,z1:68*S},cam:{x:70*S,z:24*S,R:150,y:48,ly:6},
