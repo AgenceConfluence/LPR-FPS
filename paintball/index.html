@@ -2124,10 +2124,12 @@ function showJoinMode(){ const t='Mode : '+(MODENAME[G.mode]||G.mode); $('joinMo
 function showLink(url){ lsec('lLink'); $('lnk').value=url; showJoinMode(); status(''); }
 $('bCopy').onclick=()=>{ const i=$('lnk'); i.select(); const done=()=>$('bCopy').textContent='Copié ✓'; try{ navigator.clipboard.writeText(i.value).then(done).catch(()=>{ document.execCommand('copy'); done(); }); }catch(_){ document.execCommand('copy'); done(); } };
 function hideLobby(){ $('lobby').style.display='none'; document.body.classList.remove('inlobby'); lock(); }
-$('bHost').onclick=()=>{ audio(); renderModes(); lsec('lMode'); };
+let soloPick=false;
+$('bHost').onclick=()=>{ audio(); soloPick=false; $('bCreate').textContent='Créer la partie'; renderModes(); lsec('lMode'); };
 $('bBack').onclick=()=>lsec('lMain');
-$('bCreate').onclick=()=>{ audio(); G.mode=pickMode; hostGame(); };
-$('bSolo').onclick=()=>{ audio(); mode='solo'; P.side='A'; G.phase='live'; P.money=16000; respawn(); hideLobby(); $('score').style.display='none'; $('net').textContent='entraînement · '+keyLabel(BIND.shop)+' : boutique'; };
+$('bCreate').onclick=()=>{ audio(); G.mode=pickMode; if(soloPick) startSolo(); else hostGame(); };
+$('bSolo').onclick=()=>{ audio(); soloPick=true; $('bCreate').textContent='▶ Lancer l\u2019entraînement'; renderModes(); lsec('lMode'); };
+function startSolo(){ mode='solo'; P.side='A'; G.phase='live'; P.money=16000; if(G.mode==='paint'){ buildPaintGrid(); resetPaintGrid(); } respawn(); hideLobby(); $('score').style.display='none'; $('net').textContent='entraînement · '+(MODENAME[G.mode]||'')+' · '+keyLabel(BIND.shop)+' : boutique'; }
 let attractT=0;
 function attractCam(dt){ attractT+=dt; const cx=70*S, cz=24*S, R=150, a=attractT*0.045+2.2; camera.position.set(cx+Math.cos(a)*R,48+Math.sin(attractT*0.07)*8,cz+Math.sin(a)*R); camera.lookAt(cx,6,cz); }
 
@@ -2145,7 +2147,7 @@ function setMsg(a,b){ const h=a?`${a}${b?`<small>${b}</small>`:''}`:''; if($('ms
 let hudT=0;
 // ---------- ambiances : « Nuit » (vision nocturne) et « Lampe torche » (batterie, respiration, oppression) ----------
 const AMB={cur:'day',nv:false,nvK:0,torch:false,bat:100,lock:false,breathT:1,heartT:0,creakT:9,drone:null,def:null,eTorch:null,myTorch:null,beam:null,flk:1};
-function wantAmb(){ const q=params.get('amb'); if(mode!=='net'&&q) return q; return mode==='net'&&(G.mode==='night'||G.mode==='torch')?G.mode:'day'; }
+function wantAmb(){ const q=params.get('amb'); if(mode!=='net'&&q) return q; if(mode==='solo') return G.mode==='night'||G.mode==='torch'?G.mode:'day'; return mode==='net'&&(G.mode==='night'||G.mode==='torch')?G.mode:'day'; }
 function envMats(){ return [MAT.glass,MAT.steel,MAT.kitchen,...GUNMATS].filter(m=>m&&m.envMap); }
 function setAmb(k){ if(!AMB.def) AMB.def={hemi:hemi.intensity,hs:hemi.color.clone(),hg:hemi.groundColor.clone(),amb:amb.intensity,sun:sun.intensity,sc:sun.color.clone(),fc:scene.fog.color.clone(),fn:scene.fog.near,ff:scene.fog.far,lamp:MAT.lamp.emissiveIntensity};
   const D=AMB.def; AMB.cur=k;
