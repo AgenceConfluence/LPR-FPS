@@ -896,12 +896,16 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),grassMat); ground
 { const sh=new THREE.Shape(); for(let i=0;i<=48;i++){ const t=i/48*Math.PI*2; const r=1+0.12*Math.sin(t*3)+0.08*Math.cos(t*5); const x=(-100+36*r*Math.cos(t))*S, z=(-20+70*r*Math.sin(t))*S; i?sh.lineTo(x,z):sh.moveTo(x,z); }
   const g=new THREE.ShapeGeometry(sh); g.rotateX(Math.PI/2);
   const water=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#4c7b8f',roughness:.08,metalness:.3,side:THREE.DoubleSide})); water.position.y=-0.01; scene.add(water); }
-const skyU={top:{value:new THREE.Color('#5d9ad6')},bot:{value:new THREE.Color('#dfeaf0')},tex:{value:null},has:{value:0},off:{value:-0.233}};
+const skyU={top:{value:new THREE.Color('#5d9ad6')},bot:{value:new THREE.Color('#dfeaf0')},tex:{value:null},has:{value:0},off:{value:-0.233},night:{value:0},stars:{value:1}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyU,
   vertexShader:'varying vec3 vp; void main(){ vp=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader:`uniform vec3 top; uniform vec3 bot; uniform sampler2D tex; uniform float has; uniform float off; varying vec3 vp;
+  fragmentShader:`uniform vec3 top; uniform vec3 bot; uniform sampler2D tex; uniform float has; uniform float off; uniform float night; uniform float stars; varying vec3 vp;
     void main(){ vec3 d=normalize(vp); float h=clamp(d.y*1.6+0.05,0.0,1.0); vec3 g=mix(bot,top,pow(h,0.7));
       if(has>0.5){ float u=fract(atan(d.z,d.x)/6.2831853+0.5+off); float v=(0.5-asin(clamp(d.y,-1.,1.))/3.14159265)*1024.0/544.0; g=texture2D(tex,vec2(u,1.0-min(v,0.995))).rgb; }
+      if(night>0.0){ vec3 n=mix(vec3(0.006,0.008,0.016),vec3(0.018,0.026,0.05),pow(clamp(d.y,0.,1.),0.45))*stars;
+        vec3 p=floor(d*420.); float hs=fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); n+=vec3(step(0.9972,hs)*(0.35+0.65*fract(hs*91.)))*step(0.02,d.y)*stars;
+        float mo=dot(d,normalize(vec3(-0.37,0.69,0.64))); n+=vec3(0.86,0.89,0.96)*smoothstep(0.99955,0.9998,mo)*stars+vec3(0.05,0.06,0.09)*pow(max(mo,0.),60.)*stars;
+        g=mix(g,n,night); }
       gl_FragColor=vec4(g,1.0); }`}));
 TL.load(ASSETS+'sky.jpg',t=>{ t.wrapS=THREE.RepeatWrapping; t.colorSpace=THREE.NoColorSpace; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter; skyU.tex.value=t; skyU.has.value=1; });
 scene.add(sky);

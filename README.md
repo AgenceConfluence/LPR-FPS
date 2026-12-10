@@ -9,7 +9,7 @@ Map 3D du lycée du Pays de Retz (Pornic), agrandie façon FPS, jouable en 1 con
 - Fléchettes balistiques : vitesse propre à chaque arme et chute due à la gravité.
 - Boutique façon CS : Piston (USP-S), Vortex (MP5-SD), Tempête (SPAS-12), Rafale (M4A1-S), Longue-Vue (AWP).
 - Commandes : ZQSD / flèches, souris, clic gauche tirer, clic droit viser (lunette pour la Longue-Vue), R recharger, 1/2 ou molette changer d'arme, B boutique, Maj courir, C s'accroupir (silencieux), Espace sauter, Échap réglages.
-- Modes : Classique, One-shot (une touche = éliminé), Territoire (paintball : repeindre le plus de sol en 90 s, résultat en % avec jauge).
+- Modes : Classique, One-shot (une touche = éliminé), Territoire (paintball : repeindre le plus de sol en 90 s, résultat en % avec jauge), Nuit (clair de lune, lunettes de vision nocturne sur F, la flash éblouit davantage à travers les lunettes), Lampe torche (noir total, lampe sur F avec 45 s de batterie qui se recharge lentement éteinte et clignote quand elle faiblit, faisceau de l'adversaire visible, respiration, battements de cœur, grondement et craquements).
 - Touches entièrement réassignables, chat vocal de proximité en 3D (micro ouvert par défaut, ou appuyer pour parler). Réglages > Son : test du micro, état du micro des deux joueurs, bouton « Relancer la liaison voix ».
 - Personnages articulés et animés (marche, course, accroupi, visée, mains posées sur l'arme), tenue aux couleurs de l'équipe, lunettes ou masque de paintball.
 - Armes modélisées (silhouettes biseautées, plastique, alu anodisé, caoutchouc), gants et manches, visée épaulée et balancement de l'arme.
