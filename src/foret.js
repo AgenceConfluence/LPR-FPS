@@ -238,7 +238,7 @@ ZF('Scierie',-9,11,-5.5,5.5,'#9a958a'); ZF('Bureau de la scierie',-9,-4,-5.5,-1.
 // ---------- brume au ras du sol et feuilles qui tombent ----------
 { const mt=canvasTex(256,(g,s)=>{ g.clearRect(0,0,s,s); const r=rng(5); for(let i=0;i<60;i++){ const x=s*(.2+r()*.6), y=s*(.35+r()*.3), rad=s*(.08+r()*.18); const gr=g.createRadialGradient(x,y,0,x,y,rad); gr.addColorStop(0,'rgba(255,255,255,.22)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,s,s); } });
   const mm=new THREE.SpriteMaterial({map:mt,color:'#d8d6cc',transparent:true,depthWrite:false,opacity:0.5,fog:true}); const sp=[];
-  for(let i=0;i<34;i++){ const s=new THREE.Sprite(mm); s.position.set(-40+FR()*80,0.6+FR()*1.2,-32+FR()*64); s.scale.set(9+FR()*8,3+FR()*2,1); s.renderOrder=4; scene.add(s); sp.push(s); }
+  for(let i=0;i<34;i++){ const s=new THREE.Sprite(mm); s.position.set(-40+FR()*80,0.6+FR()*1.2,-32+FR()*64); s.scale.set(9+FR()*8,3+FR()*2,1); s.renderOrder=4; scene.add(s); sp.push(s); } MAPINFO.mist=sp;
   const N=160, lg=new THREE.PlaneGeometry(0.09,0.07), lm=new THREE.MeshStandardMaterial({color:'#c46a2a',side:THREE.DoubleSide,roughness:.8}); const fall=new THREE.InstancedMesh(lg,lm,N);
   const LF=[]; const c=new THREE.Color(); for(let i=0;i<N;i++){ LF.push({x:0,y:-1,z:0,vx:0,ph:FR()*6,sp:0.5+FR()*0.6}); c.setHSL(0.04+FR()*0.1,0.6+FR()*0.3,0.35+FR()*0.2); fall.setColorAt(i,c); } scene.add(fall);
   const mo=new THREE.Object3D(); let t=0;
